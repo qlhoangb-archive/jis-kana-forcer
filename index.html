@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JIS Kana Forcer</title>
+  <style>
+    body {
+      text-align: center;
+      margin-top: 80px;
+    }
+    .target {
+      font-size: 64px;
+      margin: 16px 0 8px;
+    }
+    .vocab-info {
+      min-height: 20px;
+      margin-bottom: 12px;
+    }
+    input {
+      font-size: 24px;
+      text-align: center;
+    }
+    .status {
+      margin-top: 12px;
+      min-height: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div id="timer">0s</div>
+  <div class="target" id="target">あ</div>
+  <div class="vocab-info" id="vocab-info"></div>
+
+  <div class="input-wrap">
+    <input
+      type="text"
+      id="kana-input"
+      autocomplete="off"
+      autocorrect="off"
+      autocapitalize="off"
+      spellcheck="false"
+      autofocus
+    >
+  </div>
+
+  <div class="status" id="status"></div>
+
+  <script>
+    const KANA = [
+      ...'あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん'
+    ].map((char) => ({ char }));
+
+    const VOCAB = [
+      { char: 'やま', kanji: '山', meaning: 'mountain' },
+      { char: 'かわ', kanji: '川', meaning: 'river' },
+      { char: 'そら', kanji: '空', meaning: 'sky' },
+      { char: 'うみ', kanji: '海', meaning: 'sea' },
+      { char: 'つき', kanji: '月', meaning: 'moon' },
+      { char: 'ほし', kanji: '星', meaning: 'star' },
+      { char: 'あめ', kanji: '雨', meaning: 'rain' },
+      { char: 'ゆき', kanji: '雪', meaning: 'snow' },
+      { char: 'はな', kanji: '花', meaning: 'flower' },
+      { char: 'ねこ', kanji: '猫', meaning: 'cat' },
+      { char: 'いぬ', kanji: '犬', meaning: 'dog' },
+      { char: 'とり', kanji: '鳥', meaning: 'bird' },
+      { char: 'ほん', kanji: '本', meaning: 'book' },
+      { char: 'くも', kanji: '雲', meaning: 'cloud' },
+      { char: 'いし', kanji: '石', meaning: 'stone' },
+      { char: 'みち', kanji: '道', meaning: 'road' },
+      { char: 'いえ', kanji: '家', meaning: 'house' },
+      { char: 'へや', kanji: '部屋', meaning: 'room' },
+      { char: 'くち', kanji: '口', meaning: 'mouth' },
+      { char: 'みみ', kanji: '耳', meaning: 'ear' },
+      { char: 'あし', kanji: '足', meaning: 'foot / leg' },
+      { char: 'ひと', kanji: '人', meaning: 'person' },
+      { char: 'なつ', kanji: '夏', meaning: 'summer' },
+      { char: 'あき', kanji: '秋', meaning: 'autumn' },
+      { char: 'ふゆ', kanji: '冬', meaning: 'winter' },
+      { char: 'あさ', kanji: '朝', meaning: 'morning' },
+      { char: 'よる', kanji: '夜', meaning: 'night' },
+      { char: 'まち', kanji: '町', meaning: 'town' },
+      { char: 'むら', kanji: '村', meaning: 'village' },
+      { char: 'もり', kanji: '森', meaning: 'forest' },
+      { char: 'いけ', kanji: '池', meaning: 'pond' },
+      { char: 'ふね', kanji: '船', meaning: 'boat' },
+      { char: 'にく', kanji: '肉', meaning: 'meat' },
+      { char: 'さけ', kanji: '酒', meaning: 'sake' },
+      { char: 'しお', kanji: '塩', meaning: 'salt' },
+      { char: 'あか', kanji: '赤', meaning: 'red' },
+      { char: 'あお', kanji: '青', meaning: 'blue' },
+      { char: 'しろ', kanji: '白', meaning: 'white' },
+      { char: 'くろ', kanji: '黒', meaning: 'black' },
+      { char: 'くるま', kanji: '車', meaning: 'car' },
+      { char: 'にほん', kanji: '日本', meaning: 'Japan' },
+      { char: 'さくら', kanji: '桜', meaning: 'cherry blossom' },
+      { char: 'こころ', kanji: '心', meaning: 'heart / mind' },
+      { char: 'てんき', kanji: '天気', meaning: 'weather' },
+      { char: 'おちゃ', kanji: 'お茶', meaning: 'tea' },
+      { char: 'さかな', kanji: '魚', meaning: 'fish' },
+      { char: 'やさい', kanji: '野菜', meaning: 'vegetable' },
+      { char: 'おかし', kanji: 'お菓子', meaning: 'sweets' },
+      { char: 'あたま', kanji: '頭', meaning: 'head' },
+      { char: 'せなか', kanji: '背中', meaning: 'back' },
+      { char: 'おなか', kanji: 'お腹', meaning: 'stomach' },
+      { char: 'おとな', kanji: '大人', meaning: 'adult' },
+      { char: 'おとこ', kanji: '男', meaning: 'man' },
+      { char: 'おんな', kanji: '女', meaning: 'woman' },
+      { char: 'なまえ', kanji: '名前', meaning: 'name' },
+      { char: 'せかい', kanji: '世界', meaning: 'world' },
+      { char: 'みらい', kanji: '未来', meaning: 'future' },
+      { char: 'きせつ', kanji: '季節', meaning: 'season' },
+      { char: 'しゃしん', kanji: '写真', meaning: 'photo' },
+      { char: 'つくえ', kanji: '机', meaning: 'desk' },
+      { char: 'とけい', kanji: '時計', meaning: 'clock' },
+      { char: 'くすり', kanji: '薬', meaning: 'medicine' },
+      { char: 'きもの', kanji: '着物', meaning: 'kimono' },
+      { char: 'おてら', kanji: 'お寺', meaning: 'temple' },
+      { char: 'まつり', kanji: '祭り', meaning: 'festival' },
+      { char: 'はなし', kanji: '話', meaning: 'story / talk' },
+      { char: 'こたえ', kanji: '答え', meaning: 'answer' },
+      { char: 'ひかり', kanji: '光', meaning: 'light' },
+      { char: 'せんせい', kanji: '先生', meaning: 'teacher' },
+      { char: 'きょうと', kanji: '京都', meaning: 'Kyoto' },
+      { char: 'たいよう', kanji: '太陽', meaning: 'sun' },
+      { char: 'りょうり', kanji: '料理', meaning: 'cooking' },
+      { char: 'ひこうき', kanji: '飛行機', meaning: 'airplane' },
+      { char: 'かいしゃ', kanji: '会社', meaning: 'company' },
+      { char: 'しゃかい', kanji: '社会', meaning: 'society' },
+      { char: 'ちかてつ', kanji: '地下鉄', meaning: 'subway' },
+      { char: 'しんせつ', kanji: '親切', meaning: 'kind' },
+      { char: 'たいせつ', kanji: '大切', meaning: 'important' },
+      { char: 'しあわせ', kanji: '幸せ', meaning: 'happiness' },
+      { char: 'やくそく', kanji: '約束', meaning: 'promise' },
+      { char: 'しつもん', kanji: '質問', meaning: 'question' },
+      { char: 'たのしい', kanji: '楽しい', meaning: 'fun' },
+      { char: 'うれしい', kanji: '嬉しい', meaning: 'happy' },
+      { char: 'とうきょう', kanji: '東京', meaning: 'Tokyo' },
+      { char: 'としょかん', kanji: '図書館', meaning: 'library' },
+      { char: 'なつやすみ', kanji: '夏休み', meaning: 'summer vacation' },
+      { char: 'ふゆやすみ', kanji: '冬休み', meaning: 'winter vacation' },
+      { char: 'はるやすみ', kanji: '春休み', meaning: 'spring vacation' },
+      { char: 'あたたかい', kanji: '温かい', meaning: 'warm' },
+      { char: 'おもしろい', kanji: '面白い', meaning: 'interesting' },
+      { char: 'あたらしい', kanji: '新しい', meaning: 'new' },
+      { char: 'わすれもの', kanji: '忘れ物', meaning: 'lost item' },
+      { char: 'れんしゅう', kanji: '練習', meaning: 'practice' },
+      { char: 'きゅうけい', kanji: '休憩', meaning: 'break / rest' },
+      { char: 'おてあらい', kanji: 'お手洗い', meaning: 'restroom' },
+      { char: 'しんかんせん', kanji: '新幹線', meaning: 'bullet train' },
+      { char: 'おやすみなさい', kanji: 'お休みなさい', meaning: 'good night' },
+      { char: 'いってきます', kanji: '行ってきます', meaning: 'heading out' },
+      { char: 'いってらっしゃい', kanji: '行ってらっしゃい', meaning: 'see you / take care' },
+      { char: 'おつかれさま', kanji: 'お疲れ様', meaning: 'good work' },
+      { char: 'けいさつしょ', kanji: '警察署', meaning: 'police station' },
+      { char: 'かみ', kanji: '紙', meaning: 'paper' },
+      { char: 'かお', kanji: '顔', meaning: 'face' },
+      { char: 'こえ', kanji: '声', meaning: 'voice' },
+      { char: 'うた', kanji: '歌', meaning: 'song' },
+      { char: 'おと', kanji: '音', meaning: 'sound' },
+      { char: 'いろ', kanji: '色', meaning: 'color' },
+      { char: 'かたち', kanji: '形', meaning: 'shape' },
+      { char: 'ちから', kanji: '力', meaning: 'power / strength' },
+      { char: 'いのち', kanji: '命', meaning: 'life' },
+      { char: 'ゆめ', kanji: '夢', meaning: 'dream' },
+      { char: 'きもち', kanji: '気持', meaning: 'feeling' },
+      { char: 'けしき', kanji: '景色', meaning: 'scenery' },
+      { char: 'ひる', kanji: '昼', meaning: 'noon / daytime' },
+      { char: 'ゆうひ', kanji: '夕日', meaning: 'setting sun' },
+      { char: 'あさひ', kanji: '朝日', meaning: 'morning sun' },
+      { char: 'はれ', kanji: '晴れ', meaning: 'sunny' },
+      { char: 'くもり', kanji: '曇り', meaning: 'cloudy' },
+      { char: 'しろい', kanji: '白い', meaning: 'white' },
+      { char: 'くろい', kanji: '黒い', meaning: 'black' },
+      { char: 'あかい', kanji: '赤い', meaning: 'red' },
+      { char: 'あおい', kanji: '青い', meaning: 'blue' },
+      { char: 'たかい', kanji: '高い', meaning: 'high / expensive' },
+      { char: 'ひくい', kanji: '低い', meaning: 'low' },
+      { char: 'ひろい', kanji: '広い', meaning: 'wide / spacious' },
+      { char: 'せまい', kanji: '狭い', meaning: 'narrow' },
+      { char: 'とおい', kanji: '遠い', meaning: 'far' },
+      { char: 'ちかい', kanji: '近い', meaning: 'near' },
+      { char: 'はやい', kanji: '早い', meaning: 'fast / early' },
+      { char: 'おそい', kanji: '遅い', meaning: 'slow / late' },
+      { char: 'おもい', kanji: '重い', meaning: 'heavy' },
+      { char: 'かるい', kanji: '軽い', meaning: 'light' },
+      { char: 'あつい', kanji: '暑い', meaning: 'hot' },
+      { char: 'さむい', kanji: '寒い', meaning: 'cold' },
+      { char: 'あまい', kanji: '甘い', meaning: 'sweet' },
+      { char: 'からい', kanji: '辛い', meaning: 'spicy' },
+      { char: 'おいしい', kanji: '美味しい', meaning: 'delicious' },
+      { char: 'うつくしい', kanji: '美しい', meaning: 'beautiful' },
+      { char: 'やさしい', kanji: '優しい', meaning: 'gentle / easy' },
+      { char: 'かなしい', kanji: '悲しい', meaning: 'sad' },
+      { char: 'きれい', kanji: '綺麗', meaning: 'clean / pretty' },
+      { char: 'ゆうめい', kanji: '有名', meaning: 'famous' },
+      { char: 'しんせん', kanji: '新鮮', meaning: 'fresh' },
+      { char: 'あんしん', kanji: '安心', meaning: 'relief' },
+      { char: 'きけん', kanji: '危険', meaning: 'danger' },
+      { char: 'けんこう', kanji: '健康', meaning: 'health' },
+      { char: 'うんてん', kanji: '運転', meaning: 'driving' },
+      { char: 'りょこう', kanji: '旅行', meaning: 'travel' },
+      { char: 'かいもの', kanji: '買い物', meaning: 'shopping' },
+      { char: 'せんたく', kanji: '洗濯', meaning: 'laundry' },
+      { char: 'しけん', kanji: '試験', meaning: 'exam' },
+      { char: 'けっこん', kanji: '結婚', meaning: 'marriage' },
+      { char: 'しゅっしん', kanji: '出身', meaning: 'hometown' },
+      { char: 'きょねん', kanji: '去年', meaning: 'last year' },
+      { char: 'ことし', kanji: '今年', meaning: 'this year' },
+      { char: 'らいねん', kanji: '来年', meaning: 'next year' },
+      { char: 'きのう', kanji: '昨日', meaning: 'yesterday' },
+      { char: 'きょう', kanji: '今日', meaning: 'today' },
+      { char: 'あした', kanji: '明日', meaning: 'tomorrow' },
+      { char: 'まいにち', kanji: '毎日', meaning: 'every day' },
+      { char: 'まいあさ', kanji: '毎朝', meaning: 'every morning' },
+      { char: 'まいとし', kanji: '毎年', meaning: 'every year' },
+      { char: 'せんしゅう', kanji: '先週', meaning: 'last week' },
+      { char: 'こんしゅう', kanji: '今週', meaning: 'this week' },
+      { char: 'らいしゅう', kanji: '来週', meaning: 'next week' }
+    ];
+
+    const targetEl = document.getElementById('target');
+    const vocabInfoEl = document.getElementById('vocab-info');
+    const inputEl = document.getElementById('kana-input');
+    const statusEl = document.getElementById('status');
+    const timerEl = document.getElementById('timer');
+
+    let current = KANA[0];
+    let isComposing = false;
+    let seconds = 0;
+    let timerId = null;
+
+    function startTimer() {
+      clearInterval(timerId);
+      seconds = 0;
+      timerEl.textContent = '0s';
+      timerId = setInterval(() => {
+        if (seconds < 15) {
+          seconds += 1;
+          timerEl.textContent = `${seconds}s`;
+        } else {
+          clearInterval(timerId);
+        }
+      }, 1000);
+    }
+
+    function pickNext() {
+      const pool = Math.random() < 0.4 ? VOCAB : KANA;
+      let next = pool[Math.floor(Math.random() * pool.length)];
+      if (pool.length > 1 && next.char === current.char) {
+        next = pool[Math.floor(Math.random() * pool.length)];
+      }
+      current = next;
+      targetEl.textContent = current.char;
+      vocabInfoEl.textContent = current.kanji ? `${current.kanji} — ${current.meaning}` : '';
+      startTimer();
+    }
+
+    function resetInput() {
+      if (isComposing) {
+        inputEl.blur();
+        inputEl.value = '';
+        inputEl.focus();
+      } else {
+        inputEl.value = '';
+      }
+    }
+
+    function checkInput() {
+      const val = inputEl.value;
+      if (!val) return;
+
+      if (/[a-zA-Z]/.test(val)) {
+        statusEl.textContent = 'Romaji/ABC detected. Switch to Kana input source.';
+        resetInput();
+        return;
+      }
+
+      if (val === current.char || (current.kanji && val === current.kanji)) {
+        statusEl.textContent = `OK (${val})`;
+        resetInput();
+        pickNext();
+        return;
+      }
+
+      if (current.char.normalize('NFD').startsWith(val.normalize('NFD'))) {
+        statusEl.textContent = '...';
+        return;
+      }
+
+      if (/^[\u3041-\u3096]+$/.test(val)) {
+        statusEl.textContent = `Wrong: ${val}`;
+        if (current.char.length === 1) resetInput();
+      }
+    }
+
+    inputEl.addEventListener('compositionstart', () => { isComposing = true; });
+    inputEl.addEventListener('compositionend', () => {
+      isComposing = false;
+      checkInput();
+    });
+    inputEl.addEventListener('input', checkInput);
+
+    pickNext();
+  </script>
+</body>
+</html>
